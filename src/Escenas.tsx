@@ -69,7 +69,7 @@ export const Ficha: React.FC<{r: number; t: number; at: number}> = ({r, t, at}) 
 	const k = I.personajes[0];
 	const rompe = at + 1.1;
 	const reglas = L[1]?.t ?? rompe + 1;
-	const plan = frase(L, (x) => x.startsWith('Mi plan'));
+	const plan = frase(L, (x) => x.includes('Mi plan'));
 	const s = tiembla(t, rompe, 24, 0.4);
 	const enPlan = t >= plan - 0.2;
 	return (
@@ -146,7 +146,7 @@ export const Fin: React.FC<{r: number; t: number; at: number; hasta: number}> = 
 const CUATRO = ['capitan', 'grumete', 'contramaestre', 'loro'];
 export const Todas: React.FC<{t: number; at: number}> = ({t, at}) => {
 	const L = lineasDe(6, 'todas');
-	const plan = frase(L, (x) => x.startsWith('Mi plan'));
+	const plan = frase(L, (x) => x.includes('Mi plan'));
 	return (
 		<AbsoluteFill>
 			<Cielo t={t} />

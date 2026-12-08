@@ -34,7 +34,9 @@ export const densifica = (claves: Clave[], paso = 1.1, amp = 46): Clave[] => {
 	const out: Clave[] = [claves[0]];
 	for (let i = 0; i < claves.length - 1; i++) {
 		const [t0, x0, y0, z0] = claves[i], [t1, x1, y1, z1] = claves[i + 1];
-		const n = Math.floor((t1 - t0) / paso);
+		/** tope duro: una clave mal encontrada (p.ej. frase() sin match, cayendo en su default de 1e9) no debe
+		 * traducirse en un bucle de cientos de millones de iteraciones que cuelga el render (visto 8-dic, Piratas). */
+		const n = Math.min(200, Math.floor((t1 - t0) / paso));
 		for (let j = 1; j <= n; j++) {
 			const f = j / (n + 1), tt = t0 + (t1 - t0) * f;
 			out.push([tt, x0 + (x1 - x0) * f + Math.sin(tt * 1.7 + i) * amp, y0 + (y1 - y0) * f + Math.cos(tt * 1.3 + i * 2) * amp * 0.6, z0 + (z1 - z0) * f]);
