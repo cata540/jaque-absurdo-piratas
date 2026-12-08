@@ -20,23 +20,38 @@ const Plan: React.FC<{t: number; at: number; x: number; y: number; w: number; h:
 };
 
 // ---------- mapa de reglas: las lee la ronda -1 ----------
+const PIRATAS_MAPA = ['capitan', 'grumete', 'contramaestre', 'loro'] as const;
+const POS_MAPA: [number, number][] = [[460, 540], [1460, 540], [460, 880], [1460, 880]];
 export const Mapa: React.FC<{t: number; at: number}> = ({t, at}) => {
+	/** la ronda -1 narra UN pirata por frase (7 lineas: intro, 4 piratas, quinto tapado, el rey de verdad), no 3 marcadores
+	 * sueltos: la camara tiene que visitar cada uno segun se nombra (8-dic, pantalla fija detectada: antes la camara
+	 * se quedaba clavada ~100s tras la 3a linea mientras la narracion seguia otras 4 lineas mas). */
 	const L = LIN.filter((l) => l.ronda === -1).map((l) => l.t - 0.15);
-	const l0 = L[0] ?? at + 1, l1 = L[1] ?? l0 + 4, l2 = L[2] ?? l1 + 4;
-	/** retencion: nada de quedarse en un unico plano fijo mientras habla — la camara empuja, barre los 4 dioses y se retira (al menos 3 posiciones reales) */
+	const l0 = L[0] ?? at + 1;
+	const lp = [1, 2, 3, 4].map((i) => L[i] ?? l0 + 4 + i * 20);
+	const l5 = L[5] ?? lp[3] + 6, l6 = L[6] ?? l5 + 6, fin = l6 + 8;
+	const claves: Clave[] = [[at, 960, 420, 1.3], [l0 + 0.3, 960, 540, 1.05]];
+	lp.forEach((lt, i) => { const [px, py] = POS_MAPA[i]; claves.push([lt - 0.1, px, py, 1.75], [lt + 2.3, px, py, 1.55]); });
+	claves.push([l5, 960, 540, 1.15], [l6, 960, 640, 1.02], [fin, 960, 720, 1.06]);
 	return (
 		<AbsoluteFill>
 			<Cielo t={t} />
-			<div style={camara(t, densifica([[at, 960, 420, 1.3], [l0 + 0.1, 1480, 760, 1.25], [l0 + 0.7, 460, 760, 1.25], [l0 + 1.2, 960, 540, 1], [l1, 960, 700, 1.02], [l2, 960, 620, 1.05]]))}>
+			<div style={camara(t, densifica(claves))}>
 				<Txt x={960} y={60} s={78} centro borde={14}>LA TRIPULACIÓN DE HOY</Txt>
 				{t >= l0 && <Losa t={t} at={l0} x={960} y={300} s={46} c="#fff">CUATRO PIRATAS FANTASMA, Y UN QUINTO QUE NO SE NOMBRA</Losa>}
-				{t >= l0 && ['capitan', 'grumete', 'contramaestre', 'loro'].map((k, i) => {
-					const gx = [460, 1460, 460, 1460][i], gy = [560, 560, 900, 900][i];
-					return <Pz key={k} k={k} x={gx} y={gy - ramp(t, l0 + 0.3 + i * 0.18, l0 + 0.65 + i * 0.18, 300, 0, dentro) + Math.sin(t * 2.2 + i) * 10} s={300} st={{scale: `${pop(t, l0 + 0.3 + i * 0.18)}`, rotate: `${(i % 2 ? 1 : -1) * 3}deg`}} />;
+				{PIRATAS_MAPA.map((k, i) => {
+					if (t < lp[i]) return null;
+					const [gx, gy] = POS_MAPA[i];
+					return (
+						<React.Fragment key={k}>
+							<Pz k={k} x={gx - 150} y={gy - 150 - ramp(t, lp[i], lp[i] + 0.35, 300, 0, dentro) + Math.sin(t * 2.2 + i) * 10} s={300} st={{scale: `${pop(t, lp[i])}`, rotate: `${(i % 2 ? 1 : -1) * 3}deg`}} />
+							<Txt x={gx} y={gy + 175} s={38} c={ORO} centro borde={8} st={{scale: `${pop(t, lp[i] + 0.15)}`}}>{NOMBRE[k]}</Txt>
+						</React.Fragment>
+					);
 				})}
 				{t >= l0 + 0.6 && Array.from({length: 10}).map((_, i) => <Carambano key={i} x={120 + (i * 173) % 1800} y={((t * 40 + i * 97) % 1150) - 40} s={34} giro={t * 25 + i * 20} />)}
-				{t >= l1 && <Losa t={t} at={l1} x={960} y={840} s={42} c={ORO}>DETECTOR DE PODER: SE MARCA EN VOZ ALTA</Losa>}
-				{t >= l2 && <Losa t={t} at={l2} x={960} y={960} s={42} c="#fff">CINCO MANGAS Y EL ASALTO FINAL</Losa>}
+				{t >= l5 && <Losa t={t} at={l5} x={960} y={160} s={40} c="#fff">Y UN QUINTO QUE TODAVÍA NO SE REVELA</Losa>}
+				{t >= l6 && <Losa t={t} at={l6} x={960} y={960} s={42} c={ORO}>DETECTOR DE PODER: SE MARCA EN VOZ ALTA</Losa>}
 			</div>
 		</AbsoluteFill>
 	);
@@ -68,8 +83,12 @@ export const Ficha: React.FC<{r: number; t: number; at: number}> = ({r, t, at}) 
 	const L = lineasDe(r, 'ficha');
 	const k = I.personajes[0];
 	const rompe = at + 1.1;
-	const reglas = L[1]?.t ?? rompe + 1;
 	const plan = frase(L, (x) => x.includes('Mi plan'));
+	/** "reglas" (SU PODER + demo) tiene que durar desde poco despues de la revelacion hasta que empiece a
+	 * sonar "Mi plan": antes dependia de L[1] (la 2a linea de la ronda en guion.txt), pero esa linea no
+	 * siempre es la del plan de la maquina — en varias rondas coincidia casi con "plan" y la demo del poder
+	 * no llegaba a verse nunca (detectado el 8-dic, Piratas). */
+	const reglas = Math.min(rompe + 0.6, plan - 0.6);
 	const s = tiembla(t, rompe, 24, 0.4);
 	const enPlan = t >= plan - 0.2;
 	return (
@@ -171,12 +190,15 @@ export const Todas: React.FC<{t: number; at: number}> = ({t, at}) => {
 export const Victoria: React.FC<{t: number; at: number}> = ({t, at}) => {
 	const L = lineasDe(6, 'victoria');
 	const preg = frase(L, (x) => x.startsWith('¿Qué personaje'));
-	const CINCO = [...CUATRO, 'hada'];
+	/** el quinto pirata real es el Cofre (el rey disfrazado), no el 'hada' de la tanda nordica anterior (8-dic) */
+	const CINCO = [...CUATRO, 'cofre'];
 	return (
 		<AbsoluteFill>
 			<Cielo t={t} />
+			{/** pantalla fija: aunque la escena es corta, la camara tiene que moverse igual (8-dic) */}
+			<div style={camara(t, densifica([[at, 960, 540, 1.12], [at + 2.0, 960, 460, 1.0], [at + 5.5, 960, 540, 1.06]]))}>
 			{t < preg - 0.15 && <>
-				{CINCO.map((k, i) => <Pz key={k} k={k} x={110 + i * 345} y={560 - Math.abs(Math.sin(t * 3.4 + i)) * 40} s={320} st={{scale: `${pop(t, at + 0.2 + i * 0.1)}`}} />)}
+				{CINCO.map((k, i) => <Pz key={k} k={k} x={60 + i * 285} y={560 - Math.abs(Math.sin(t * 3.4 + i)) * 40} s={290} st={{scale: `${pop(t, at + 0.2 + i * 0.1)}`}} />)}
 				<Losa t={t} at={at + 0.3} x={960} y={70} s={66} c={ORO}>GANA EL BARCO FANTASMA</Losa>
 				<Losa t={t} at={at + 2.0} x={960} y={330} s={160} c="#fff">6 – 0</Losa>
 			</>}
@@ -189,6 +211,7 @@ export const Victoria: React.FC<{t: number; at: number}> = ({t, at}) => {
 				</React.Fragment>)}
 				<Txt x={960} y={770} s={46} c={ORO} f={FRE} centro borde={10}>Dímelo en los comentarios</Txt>
 			</>}
+			</div>
 			{Array.from({length: 50}).map((_, i) => <div key={i} style={{position: 'absolute', left: random('vx' + i) * 1920 + Math.sin(t * 2 + i) * 40, top: (((t - at) * (0.1 + random('vv' + i) * 0.18) + random('vy' + i)) % 1) * 1200 - 80, width: 24 + random('vw' + i) * 20, height: 24 + random('vw' + i) * 20, borderRadius: '50%', background: i % 2 ? HIELO : BRONCE, border: `4px solid ${TINTA}`, rotate: `${t * 150 + i * 40}deg`}} />)}
 		</AbsoluteFill>
 	);
