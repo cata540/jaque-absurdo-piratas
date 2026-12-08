@@ -1,0 +1,195 @@
+import React from 'react';
+import {AbsoluteFill, random} from 'remotion';
+import {Carambano, Casillas, Cielo, Rama, Esquirlas, Ficha as Chip, FRE, Escarcha, LIN, Linea, Losa, ORO, ORO2, PAR, Polvareda, Pz, ROJO, TINTA, Txt, HIELO, AURORA, BRONCE, CORTEZA, camara, densifica, Clave, dentro, fuera, pop, ramp, tiembla} from './Comun';
+import {INFO, NOMBRE, ORDEN, etiqueta, previo} from './datos';
+import {Partida, maquina, dibujo, estado} from './Juego';
+
+const lineasDe = (r: number, esc: string) => LIN.filter((l) => l.ronda === r && l.escena === esc);
+const frase = (L: Linea[], f: (x: string) => boolean, def = 1e9) => L.find((l) => f(l.texto))?.t ?? def;
+
+/** rama de corteza que se desliza: el plan de hoy (sustituye al costurero de mimbre) */
+const Plan: React.FC<{t: number; at: number; x: number; y: number; w: number; h: number; titulo: string; texto: string}> = ({t, at, x, y, w, h, titulo, texto}) => {
+	if (t < at) return null;
+	const k = ramp(t, at, at + 0.35, 0, 1, fuera);
+	return (
+		<Rama x={x} y={y} w={w} h={h} st={{translate: `${(1 - k) * -w}px 0`, overflow: 'hidden'}}>
+			<Txt x={44} y={30} s={46} c={ORO}>{titulo}</Txt>
+			<Txt x={44} y={100} s={40} c="#fff" f={FRE} w={500} max={w - 88}>{texto.charAt(0).toUpperCase() + texto.slice(1)}</Txt>
+		</Rama>
+	);
+};
+
+// ---------- mapa de reglas: las lee la ronda -1 ----------
+export const Mapa: React.FC<{t: number; at: number}> = ({t, at}) => {
+	const L = LIN.filter((l) => l.ronda === -1).map((l) => l.t - 0.15);
+	const l0 = L[0] ?? at + 1, l1 = L[1] ?? l0 + 4, l2 = L[2] ?? l1 + 4;
+	/** retencion: nada de quedarse en un unico plano fijo mientras habla — la camara empuja, barre los 4 dioses y se retira (al menos 3 posiciones reales) */
+	return (
+		<AbsoluteFill>
+			<Cielo t={t} />
+			<div style={camara(t, densifica([[at, 960, 420, 1.3], [l0 + 0.1, 1480, 760, 1.25], [l0 + 0.7, 460, 760, 1.25], [l0 + 1.2, 960, 540, 1], [l1, 960, 700, 1.02], [l2, 960, 620, 1.05]]))}>
+				<Txt x={960} y={60} s={78} centro borde={14}>LA TRIPULACIÓN DE HOY</Txt>
+				{t >= l0 && <Losa t={t} at={l0} x={960} y={300} s={46} c="#fff">CUATRO PIRATAS FANTASMA, Y UN QUINTO QUE NO SE NOMBRA</Losa>}
+				{t >= l0 && ['capitan', 'grumete', 'contramaestre', 'loro'].map((k, i) => {
+					const gx = [460, 1460, 460, 1460][i], gy = [560, 560, 900, 900][i];
+					return <Pz key={k} k={k} x={gx} y={gy - ramp(t, l0 + 0.3 + i * 0.18, l0 + 0.65 + i * 0.18, 300, 0, dentro) + Math.sin(t * 2.2 + i) * 10} s={300} st={{scale: `${pop(t, l0 + 0.3 + i * 0.18)}`, rotate: `${(i % 2 ? 1 : -1) * 3}deg`}} />;
+				})}
+				{t >= l0 + 0.6 && Array.from({length: 10}).map((_, i) => <Carambano key={i} x={120 + (i * 173) % 1800} y={((t * 40 + i * 97) % 1150) - 40} s={34} giro={t * 25 + i * 20} />)}
+				{t >= l1 && <Losa t={t} at={l1} x={960} y={840} s={42} c={ORO}>DETECTOR DE PODER: SE MARCA EN VOZ ALTA</Losa>}
+				{t >= l2 && <Losa t={t} at={l2} x={960} y={960} s={42} c="#fff">CINCO MANGAS Y EL ASALTO FINAL</Losa>}
+			</div>
+		</AbsoluteFill>
+	);
+};
+
+// ---------- demostracion breve del poder (una por dios) ----------
+const Demo: React.FC<{r: number; t: number; at: number; gris: boolean}> = ({r, t, at, gris}) => {
+	const c = 122, bx = 120, by = 290;
+	const pz = (k: string, cx: number, cy: number, extra?: React.CSSProperties, key?: string) => <Pz key={key} k={k} x={bx + cx * c - 5} y={by + cy * c - 12} s={c + 10} st={extra} />;
+	const T = 3.6, u = Math.max(0, t - at), v = u % T;
+	const k1 = Math.min(1, Math.max(0, (v - 0.4) / 0.6));
+	let dentroDe: React.ReactNode = null;
+	if (r === 1) { dentroDe = <>{pz('capitan', 2, 2)}{v > 0.9 && <Txt x={bx + 2.6 * c} y={by - 10} s={40} c={ORO} centro borde={9}>ANCLA ECHADA</Txt>}</>; }
+	else if (r === 2) { dentroDe = <>{pz('wn', 3.5, 1.5, {opacity: v % 1.8 < 0.9 ? 0 : 1})}{pz('grumete', v % 1.8 < 0.9 ? 2 : 3.5, v % 1.8 < 0.9 ? 2 : 1.5)}{v > 0.6 && <Txt x={bx + 3 * c} y={by - 10} s={40} c={ORO} centro borde={9}>¡ESTALLA!</Txt>}</>; }
+	else if (r === 3) { dentroDe = <>{pz('contramaestre', 2, 2)}{pz('wn', 3.5, 1.5, {filter: v > 0.9 ? 'drop-shadow(0 0 18px #7fe0ff)' : undefined, opacity: v > 0.9 ? 0.5 : 1})}{v > 1.2 && <Txt x={bx + 2.6 * c} y={by + 1.6 * c} s={40} c={ORO} centro borde={9}>NUDO PUESTO</Txt>}</>; }
+	else if (r === 4) { dentroDe = <>{pz('loro', 2 + k1 * 1.6, 2)}{v > 1.2 && <Txt x={bx + 3.4 * c} y={by - 10} s={40} c={ORO} centro borde={9}>SALVADO</Txt>}</>; }
+	else { dentroDe = <>{pz('cofre', 1.4, 2)}{v > 0.8 && pz('wq', 3.4, 1.6, {opacity: Math.min(1, (v - 0.8) * 3)})}<Escarcha t={v} at={0.9} x={bx + 2.5 * c} y={by + 2.5 * c} col="#eafcff" /></>; }
+	return (
+		<>
+			<Casillas x={bx} y={by} c={c} n={5} m={5} gris={gris} />
+			{gris ? pz(maquina('q'), 2, 2) : dentroDe}
+		</>
+	);
+};
+
+// ---------- presentacion de un dios: la peana se da la vuelta ----------
+export const Ficha: React.FC<{r: number; t: number; at: number}> = ({r, t, at}) => {
+	const I = INFO[r];
+	const L = lineasDe(r, 'ficha');
+	const k = I.personajes[0];
+	const rompe = at + 1.1;
+	const reglas = L[1]?.t ?? rompe + 1;
+	const plan = frase(L, (x) => x.startsWith('Mi plan'));
+	const s = tiembla(t, rompe, 24, 0.4);
+	const enPlan = t >= plan - 0.2;
+	return (
+		<AbsoluteFill style={{translate: `${s.x}px ${s.y}px`}}>
+			<Cielo t={t} />
+			<div style={camara(t, densifica([[at, 1400, 560, 1.5], [rompe - 0.1, 1400, 520, 1.55], [rompe + 0.5, 960, 540, 1], [plan + 0.2, 960, 560, 1.02]]))}>
+				<Rama x={1050} y={840} w={700} h={170} />
+				<Txt x={1400} y={908} s={64} c="#fff" centro>{t >= rompe ? I.nombre : '¿ ?'}</Txt>
+				<div style={{position: 'absolute', left: 1010, top: 70, width: 780, height: 780, perspective: 1400}}>
+					<div style={{position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: `rotateY(${ramp(t, at + 0.3, rompe, 0, -180, dentro)}deg)`}}>
+						<div style={{position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 40, background: CORTEZA, border: `8px solid ${BRONCE}`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Carambano x={390} y={390} s={240} /></div>
+						<Pz k={k} x={0} y={0} s={780} st={{backfaceVisibility: 'hidden', transform: 'rotateY(-180deg)'}} />
+					</div>
+				</div>
+				<Esquirlas t={t} at={rompe} x={1400} y={500} r={420} col="#dff6ff" />
+				<Txt x={520} y={70} s={40} c="#fff" centro borde={9} st={{scale: `${pop(t, rompe + 0.2)}`}}>{etiqueta(r)}</Txt>
+				{t >= reglas - 0.3 && !enPlan && <>
+					<Txt x={425} y={125} s={54} c={ORO} centro borde={11}>SU PODER</Txt>
+					<Txt x={425} y={198} s={36} c="#fff" f={FRE} centro borde={9} max={700}>{I.corto}</Txt>
+					<Demo r={r} t={t} at={reglas} gris={false} />
+				</>}
+				{enPlan && <Plan t={t} at={plan} x={70} y={270} w={920} h={400} titulo="MI PLAN" texto={(LIN.find((l) => l.t === plan)?.texto ?? '').replace(/^Mi plan: ?/, '')} />}
+			</div>
+			<AbsoluteFill style={{background: '#eafcff', opacity: t >= rompe ? ramp(t, rompe, rompe + 0.3, 0.8, 0) : 0}} />
+		</AbsoluteFill>
+	);
+};
+
+// ---------- resultado de la manga ----------
+export const Fin: React.FC<{r: number; t: number; at: number; hasta: number}> = ({r, t, at, hasta}) => {
+	const I = INFO[r];
+	const gano = I.marcador[0] > previo(r)[0];
+	const sig = ORDEN[ORDEN.indexOf(r) + 1];
+	const corte = at + Math.max(2.2, (hasta - at) * 0.6);
+	const sello = at + 1.1;
+	const s = tiembla(t, sello, 22);
+	const col = gano ? '#8fe7b0' : '#ff8a90';
+	if (t < at + 0.9) return <Partida r={r} t={at - 0.05 + (t - at) * 0.3} />;
+	if (t < corte) {
+		return (
+			<AbsoluteFill style={{translate: `${s.x}px ${s.y}px`}}>
+				<Cielo t={t} />
+				<div style={camara(t, densifica([[at + 0.9, 960, 560, 1.22], [at + 1.3, 960, 560, 1.08], [corte, 960, 560, 1.14]]))}>
+					<Rama x={300} y={90} w={1320} h={760} r={60} st={{translate: `0 ${ramp(t, at + 0.9, at + 1.15, -1000, 0, dentro)}px`}}>
+						<Txt x={660} y={60} s={38} c={ORO} centro>RESULTADO DE LA MANGA</Txt>
+						<Txt x={660} y={140} s={56} c="#fff" centro max={1000}>{I.nombre}</Txt>
+					</Rama>
+					<Pz k={I.personajes[0]} x={815} y={470} s={270} st={{filter: gano ? undefined : 'grayscale(.7)', rotate: `${gano ? Math.sin(t * 5) * 4 : ramp(t, sello, sello + 0.5, 0, -10)}deg`, translate: `0 ${t >= at + 1.15 ? 0 : -1000}px`}} />
+					{t >= sello && <div style={{position: 'absolute', left: 1180, top: 650, width: 640, textAlign: 'center', fontSize: 44, fontWeight: 900, color: '#fff', padding: '18px 10px', background: col, borderRadius: '50% / 18%', boxShadow: `0 0 0 6px ${CORTEZA}, 0 14px 30px rgba(0,0,0,.5)`, rotate: '-8deg', scale: `${ramp(t, sello, sello + 0.16, 2.6, 1, dentro)}`}}>{gano ? 'PODER BIEN PAGADO' : 'EL PRECIO FUE DEMASIADO'}</div>}
+					<Esquirlas t={t} at={sello + 0.15} x={960} y={840} r={580} col="#dff6ff" />
+				</div>
+			</AbsoluteFill>
+		);
+	}
+	const marc = I.marcador;
+	const ant = previo(r);
+	const sube = corte + 0.5;
+	return (
+		<AbsoluteFill>
+			<Cielo t={t} />
+			<div style={camara(t, densifica([[corte, 960, 540, 1.1], [corte + 0.4, 960, 540, 1], [hasta, 960, 560, 1.07]]))}>
+				{[0, 1].map((l) => <React.Fragment key={l}>
+					<Txt x={500 + l * 920} y={60} s={56} centro borde={11} c={l ? '#ff9aa6' : ORO}>{l ? 'MÁQUINA' : 'PIRATAS'}</Txt>
+					<Txt x={500 + l * 920} y={150} s={200} centro borde={26} st={{scale: `${marc[l] !== ant[l] && t >= sube ? 1 + Math.max(0, 0.5 - (t - sube)) : 1}`}}>{t >= sube ? marc[l] : ant[l]}</Txt>
+					{Array.from({length: 6}).map((_, i) => <Chip key={i} x={140 + l * 920 + i * 112} y={400} s={96} c={i < (t >= sube ? marc[l] : ant[l]) ? (l ? '#c23a4a' : ORO) : 'rgba(255,255,255,.25)'} />)}
+				</React.Fragment>)}
+				{sig !== undefined && <><Rama x={710} y={880} w={500} h={110} /><Txt x={960} y={908} s={40} c="#fff" centro>{etiqueta(sig)}</Txt></>}
+			</div>
+		</AbsoluteFill>
+	);
+};
+
+// ---------- el asalto final: revelacion de los cuatro piratas visibles (el quinto, el cofre, se revela DENTRO de la partida) ----------
+const CUATRO = ['capitan', 'grumete', 'contramaestre', 'loro'];
+export const Todas: React.FC<{t: number; at: number}> = ({t, at}) => {
+	const L = lineasDe(6, 'todas');
+	const plan = frase(L, (x) => x.startsWith('Mi plan'));
+	return (
+		<AbsoluteFill>
+			<Cielo t={t} />
+			<div style={camara(t, densifica([[at, 1520, 760, 1.7], [at + 0.8, 1520, 760, 1.7], [plan - 0.4, 960, 540, 1], [plan + 0.4, 960, 540, 1.04]]))}>
+				{t < plan - 0.2 && <>
+					<Losa t={t} at={at + 0.6} x={960} y={40} s={100} c={ORO}>5 – 0</Losa>
+					{CUATRO.map((k, i) => { const a = at + 0.55 + i * 0.4; const x = 1480 - i * 360, y = 860 - i * 90; return <React.Fragment key={k}>
+						<Rama x={x} y={y} w={380} h={1100 - y} r={8} />
+						{t >= a && <><Pz k={k} x={x + 40} y={y - 290 - ramp(t, a, a + 0.3, 600, 0, dentro)} s={300} /><Escarcha t={t} at={a + 0.3} x={x + 190} y={y} col="#eafcff" /></>}
+					</React.Fragment>; })}
+				</>}
+				{t >= plan - 0.2 && <>
+					<Casillas x={1030} y={170} c={100} />
+					{estado(6, 0).ps.map((p, i) => <Pz key={p.id} k={dibujo(p.tipo)} x={1030 + (p.q.charCodeAt(0) - 97) * 100 - 6} y={170 + (8 - Number(p.q[1])) * 100 - 12} s={112} st={{scale: `${pop(t, plan - 0.2 + (i % 16) * 0.03)}`}} />)}
+					<Plan t={t} at={plan} x={70} y={400} w={900} h={400} titulo="MI PLAN" texto={(LIN.find((l) => l.t === plan)?.texto ?? '').replace(/^Mi plan[^:]*: ?/, '')} />
+				</>}
+			</div>
+		</AbsoluteFill>
+	);
+};
+
+export const Victoria: React.FC<{t: number; at: number}> = ({t, at}) => {
+	const L = lineasDe(6, 'victoria');
+	const preg = frase(L, (x) => x.startsWith('¿Qué personaje'));
+	const CINCO = [...CUATRO, 'hada'];
+	return (
+		<AbsoluteFill>
+			<Cielo t={t} />
+			{t < preg - 0.15 && <>
+				{CINCO.map((k, i) => <Pz key={k} k={k} x={110 + i * 345} y={560 - Math.abs(Math.sin(t * 3.4 + i)) * 40} s={320} st={{scale: `${pop(t, at + 0.2 + i * 0.1)}`}} />)}
+				<Losa t={t} at={at + 0.3} x={960} y={70} s={66} c={ORO}>GANA EL BARCO FANTASMA</Losa>
+				<Losa t={t} at={at + 2.0} x={960} y={330} s={160} c="#fff">6 – 0</Losa>
+			</>}
+			{t >= preg - 0.15 && <>
+				<Txt x={960} y={60} s={62} centro borde={14}>¿QUÉ PERSONAJE ES MÁS PELIGROSO?</Txt>
+				{CINCO.map((k, i) => <React.Fragment key={k}>
+					<div style={{position: 'absolute', left: 90 + i * 362, top: 300 + Math.sin(t * 2 + i) * 14, width: 330, height: 330, borderRadius: '50%', background: `radial-gradient(circle,#1a3a4a,${CORTEZA})`, border: `9px solid ${BRONCE}`, boxSizing: 'border-box', scale: `${pop(t, preg + i * 0.16)}`}} />
+					<Pz k={k} x={110 + i * 362} y={310 + Math.sin(t * 2 + i) * 14} s={290} st={{scale: `${pop(t, preg + i * 0.16)}`}} />
+					<Txt x={255 + i * 362} y={660} s={30} centro borde={8}>{NOMBRE[k]}</Txt>
+				</React.Fragment>)}
+				<Txt x={960} y={770} s={46} c={ORO} f={FRE} centro borde={10}>Dímelo en los comentarios</Txt>
+			</>}
+			{Array.from({length: 50}).map((_, i) => <div key={i} style={{position: 'absolute', left: random('vx' + i) * 1920 + Math.sin(t * 2 + i) * 40, top: (((t - at) * (0.1 + random('vv' + i) * 0.18) + random('vy' + i)) % 1) * 1200 - 80, width: 24 + random('vw' + i) * 20, height: 24 + random('vw' + i) * 20, borderRadius: '50%', background: i % 2 ? HIELO : BRONCE, border: `4px solid ${TINTA}`, rotate: `${t * 150 + i * 40}deg`}} />)}
+		</AbsoluteFill>
+	);
+};
