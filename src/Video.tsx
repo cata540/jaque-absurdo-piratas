@@ -68,11 +68,11 @@ export const Video: React.FC = () => {
 			<Defs />
 			<Audio src={staticFile('mix.m4a')} />
 			{s.tipo === 'intro' && <Intro t={t} />}
-			{s.tipo === 'mapa' && <Mapa t={t} at={s.at} />}
-			{s.tipo === 'ficha' && <Ficha r={s.ronda} t={t} at={s.at} />}
+			{s.tipo === 'mapa' && <Mapa t={t} at={s.at} hasta={hasta} />}
+			{s.tipo === 'ficha' && <Ficha r={s.ronda} t={t} at={s.at} hasta={hasta} />}
 			{s.tipo === 'juego' && <Partida r={s.ronda} t={t} />}
 			{s.tipo === 'fin' && <Fin r={s.ronda} t={t} at={s.at} hasta={hasta} />}
-			{s.tipo === 'todas' && <Todas t={t} at={s.at} />}
+			{s.tipo === 'todas' && <Todas t={t} at={s.at} hasta={hasta} />}
 			{s.tipo === 'victoria' && <Victoria t={t} at={s.at} />}
 			<Suscribete t={t} />
 			<Transiciones t={t} />

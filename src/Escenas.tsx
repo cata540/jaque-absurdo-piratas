@@ -22,17 +22,18 @@ const Plan: React.FC<{t: number; at: number; x: number; y: number; w: number; h:
 // ---------- mapa de reglas: las lee la ronda -1 ----------
 const PIRATAS_MAPA = ['capitan', 'grumete', 'contramaestre', 'loro'] as const;
 const POS_MAPA: [number, number][] = [[460, 540], [1460, 540], [460, 880], [1460, 880]];
-export const Mapa: React.FC<{t: number; at: number}> = ({t, at}) => {
+export const Mapa: React.FC<{t: number; at: number; hasta: number}> = ({t, at, hasta}) => {
 	/** la ronda -1 narra UN pirata por frase (7 lineas: intro, 4 piratas, quinto tapado, el rey de verdad), no 3 marcadores
 	 * sueltos: la camara tiene que visitar cada uno segun se nombra (8-dic, pantalla fija detectada: antes la camara
-	 * se quedaba clavada ~100s tras la 3a linea mientras la narracion seguia otras 4 lineas mas). */
+	 * se quedaba clavada ~100s tras la 3a linea mientras la narracion seguia otras 4 lineas mas). La ultima clave usa
+	 * el "hasta" real de la escena (no una estimacion): si no, la camara se vuelve a congelar en el tramo final. */
 	const L = LIN.filter((l) => l.ronda === -1).map((l) => l.t - 0.15);
 	const l0 = L[0] ?? at + 1;
 	const lp = [1, 2, 3, 4].map((i) => L[i] ?? l0 + 4 + i * 20);
-	const l5 = L[5] ?? lp[3] + 6, l6 = L[6] ?? l5 + 6, fin = l6 + 8;
+	const l5 = L[5] ?? lp[3] + 6, l6 = L[6] ?? l5 + 6;
 	const claves: Clave[] = [[at, 960, 420, 1.3], [l0 + 0.3, 960, 540, 1.05]];
 	lp.forEach((lt, i) => { const [px, py] = POS_MAPA[i]; claves.push([lt - 0.1, px, py, 1.75], [lt + 2.3, px, py, 1.55]); });
-	claves.push([l5, 960, 540, 1.15], [l6, 960, 640, 1.02], [fin, 960, 720, 1.06]);
+	claves.push([l5, 960, 540, 1.15], [l6, 960, 640, 1.02], [Math.max(l6 + 1, hasta - 1), 960, 720, 1.06]);
 	return (
 		<AbsoluteFill>
 			<Cielo t={t} />
@@ -78,7 +79,7 @@ const Demo: React.FC<{r: number; t: number; at: number; gris: boolean}> = ({r, t
 };
 
 // ---------- presentacion de un dios: la peana se da la vuelta ----------
-export const Ficha: React.FC<{r: number; t: number; at: number}> = ({r, t, at}) => {
+export const Ficha: React.FC<{r: number; t: number; at: number; hasta: number}> = ({r, t, at, hasta}) => {
 	const I = INFO[r];
 	const L = lineasDe(r, 'ficha');
 	const k = I.personajes[0];
@@ -89,12 +90,18 @@ export const Ficha: React.FC<{r: number; t: number; at: number}> = ({r, t, at}) 
 	 * siempre es la del plan de la maquina — en varias rondas coincidia casi con "plan" y la demo del poder
 	 * no llegaba a verse nunca (detectado el 8-dic, Piratas). */
 	const reglas = Math.min(rompe + 0.6, plan - 0.6);
+	/** el panel "MI PLAN" no puede quedarse puesto el resto de la escena mientras la narracion pasa a hablar
+	 * del plan de la maquina (pantalla fija detectada el 8-dic junto con el bug de arriba): en cuanto empieza
+	 * esa frase, cambia de panel. La ultima clave de camara usa "hasta" (el final real de la escena, pasado
+	 * desde Video.tsx), nunca una estimacion, para que la camara no se congele en el tramo final tampoco. */
+	const maquina = frase(L, (x) => x.includes('plan de la máquina'));
 	const s = tiembla(t, rompe, 24, 0.4);
-	const enPlan = t >= plan - 0.2;
+	const enPlan = t >= plan - 0.2 && t < maquina - 0.2;
+	const enMaquina = t >= maquina - 0.2;
 	return (
 		<AbsoluteFill style={{translate: `${s.x}px ${s.y}px`}}>
 			<Cielo t={t} />
-			<div style={camara(t, densifica([[at, 1400, 560, 1.5], [rompe - 0.1, 1400, 520, 1.55], [rompe + 0.5, 960, 540, 1], [plan + 0.2, 960, 560, 1.02]]))}>
+			<div style={camara(t, densifica([[at, 1400, 560, 1.5], [rompe - 0.1, 1400, 520, 1.55], [rompe + 0.5, 960, 540, 1], [plan + 0.2, 960, 560, 1.02], [Math.max(plan + 1, hasta - 1), 960, 600, 1.06]]))}>
 				<Rama x={1050} y={840} w={700} h={170} />
 				<Txt x={1400} y={908} s={64} c="#fff" centro>{t >= rompe ? I.nombre : '¿ ?'}</Txt>
 				<div style={{position: 'absolute', left: 1010, top: 70, width: 780, height: 780, perspective: 1400}}>
@@ -105,12 +112,13 @@ export const Ficha: React.FC<{r: number; t: number; at: number}> = ({r, t, at}) 
 				</div>
 				<Esquirlas t={t} at={rompe} x={1400} y={500} r={420} col="#dff6ff" />
 				<Txt x={520} y={70} s={40} c="#fff" centro borde={9} st={{scale: `${pop(t, rompe + 0.2)}`}}>{etiqueta(r)}</Txt>
-				{t >= reglas - 0.3 && !enPlan && <>
+				{t >= reglas - 0.3 && !enPlan && !enMaquina && <>
 					<Txt x={425} y={125} s={54} c={ORO} centro borde={11}>SU PODER</Txt>
 					<Txt x={425} y={198} s={36} c="#fff" f={FRE} centro borde={9} max={700}>{I.corto}</Txt>
 					<Demo r={r} t={t} at={reglas} gris={false} />
 				</>}
-				{enPlan && <Plan t={t} at={plan} x={70} y={270} w={920} h={400} titulo="MI PLAN" texto={(LIN.find((l) => l.t === plan)?.texto ?? '').replace(/^Mi plan: ?/, '')} />}
+				{enPlan && <Plan t={t} at={plan} x={70} y={270} w={920} h={400} titulo="MI PLAN" texto={(LIN.find((l) => l.t === plan)?.texto ?? '').replace(/^Mi plan[^:]*: ?/, '')} />}
+				{enMaquina && <Plan t={t} at={maquina} x={70} y={270} w={920} h={400} titulo="PLAN DE LA MÁQUINA" texto={(LIN.find((l) => l.t === maquina)?.texto ?? '').replace(/^El plan de la máquina[^:,]*,? ?/, '')} />}
 			</div>
 			<AbsoluteFill style={{background: '#eafcff', opacity: t >= rompe ? ramp(t, rompe, rompe + 0.3, 0.8, 0) : 0}} />
 		</AbsoluteFill>
@@ -163,13 +171,17 @@ export const Fin: React.FC<{r: number; t: number; at: number; hasta: number}> = 
 
 // ---------- el asalto final: revelacion de los cuatro piratas visibles (el quinto, el cofre, se revela DENTRO de la partida) ----------
 const CUATRO = ['capitan', 'grumete', 'contramaestre', 'loro'];
-export const Todas: React.FC<{t: number; at: number}> = ({t, at}) => {
+export const Todas: React.FC<{t: number; at: number; hasta: number}> = ({t, at, hasta}) => {
 	const L = lineasDe(6, 'todas');
 	const plan = frase(L, (x) => x.includes('Mi plan'));
+	/** mismo bug que en Ficha (8-dic): el panel "MI PLAN" se quedaba puesto el resto de la escena mientras
+	 * la narracion ya hablaba del plan de la maquina, y la camara se congelaba tras plan+0.4. */
+	const maquina = frase(L, (x) => x.includes('plan de la máquina'));
+	const enPlan = t >= plan - 0.2 && t < maquina - 0.2, enMaquina = t >= maquina - 0.2;
 	return (
 		<AbsoluteFill>
 			<Cielo t={t} />
-			<div style={camara(t, densifica([[at, 1520, 760, 1.7], [at + 0.8, 1520, 760, 1.7], [plan - 0.4, 960, 540, 1], [plan + 0.4, 960, 540, 1.04]]))}>
+			<div style={camara(t, densifica([[at, 1520, 760, 1.7], [at + 0.8, 1520, 760, 1.7], [plan - 0.4, 960, 540, 1], [plan + 0.4, 960, 540, 1.04], [Math.max(plan + 1.2, hasta - 1), 960, 580, 1.1]]))}>
 				{t < plan - 0.2 && <>
 					<Losa t={t} at={at + 0.6} x={960} y={40} s={100} c={ORO}>5 – 0</Losa>
 					{CUATRO.map((k, i) => { const a = at + 0.55 + i * 0.4; const x = 1480 - i * 360, y = 860 - i * 90; return <React.Fragment key={k}>
@@ -180,7 +192,8 @@ export const Todas: React.FC<{t: number; at: number}> = ({t, at}) => {
 				{t >= plan - 0.2 && <>
 					<Casillas x={1030} y={170} c={100} />
 					{estado(6, 0).ps.map((p, i) => <Pz key={p.id} k={dibujo(p.tipo)} x={1030 + (p.q.charCodeAt(0) - 97) * 100 - 6} y={170 + (8 - Number(p.q[1])) * 100 - 12} s={112} st={{scale: `${pop(t, plan - 0.2 + (i % 16) * 0.03)}`}} />)}
-					<Plan t={t} at={plan} x={70} y={400} w={900} h={400} titulo="MI PLAN" texto={(LIN.find((l) => l.t === plan)?.texto ?? '').replace(/^Mi plan[^:]*: ?/, '')} />
+					{enPlan && <Plan t={t} at={plan} x={70} y={400} w={900} h={400} titulo="MI PLAN" texto={(LIN.find((l) => l.t === plan)?.texto ?? '').replace(/^Mi plan[^:]*: ?/, '')} />}
+					{enMaquina && <Plan t={t} at={maquina} x={70} y={400} w={900} h={400} titulo="PLAN DE LA MÁQUINA" texto={(LIN.find((l) => l.t === maquina)?.texto ?? '').replace(/^El plan de la máquina[^:,]*,? ?/, '')} />}
 				</>}
 			</div>
 		</AbsoluteFill>
