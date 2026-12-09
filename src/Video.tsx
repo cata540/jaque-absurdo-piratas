@@ -67,7 +67,7 @@ export const Video: React.FC = () => {
 		<AbsoluteFill style={{fontFamily: CIN, background: '#0a1420', overflow: 'hidden'}}>
 			<Defs />
 			<Audio src={staticFile('mix.m4a')} />
-			{s.tipo === 'intro' && <Intro t={t} />}
+			{s.tipo === 'intro' && <Intro t={t} hasta={hasta} />}
 			{s.tipo === 'mapa' && <Mapa t={t} at={s.at} hasta={hasta} />}
 			{s.tipo === 'ficha' && <Ficha r={s.ronda} t={t} at={s.at} hasta={hasta} />}
 			{s.tipo === 'juego' && <Partida r={s.ronda} t={t} />}
