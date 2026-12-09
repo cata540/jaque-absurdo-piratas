@@ -67,10 +67,10 @@ const GRITO = (m: Ply): [string, string] | null => {
 };
 const especial = (m: Ply) => !!GRITO(m) || m.mate;
 /** ironia dramatica (usuario, 9-dic: "mira la competencia" -- Peon Enmascarado/Gambito Loco narran
- * siempre "lo que ve la maquina" (una pieza normal) justo antes de revelar lo que pasa de verdad).
- * Reusa maquina(), ya existente, para la pieza clasica que "ve" Stockfish. */
-const NOMBRE_CLASICO: Record<string, string> = {wp: 'UN PEÓN NORMAL', wn: 'UN CABALLO NORMAL', wb: 'UN ALFIL NORMAL', wr: 'UNA TORRE NORMAL', wq: 'UNA DAMA NORMAL', wk: 'UN REY NORMAL'};
-const loQueVe = (m: Ply) => (m.suceso === 'revive' ? null : NOMBRE_CLASICO[maquina(m.tipo)] ?? null);
+ * siempre "lo que ve la maquina" justo antes de revelar lo que pasa de verdad). Frase generica a
+ * proposito (no "un caballo"/"una torre"): la letra interna de datos.json marca la HABILIDAD, no
+ * el tipo de pieza de ajedrez real, y comprobe que no es fiable para nombrar la pieza clasica. */
+const loQueVe = (suceso: string) => (suceso === 'revive' ? null : 'PARA LA MÁQUINA, ESTO ES UNA JUGADA CUALQUIERA');
 
 const claves = (r: number): Clave[] => {
 	const g = PAR[r];
@@ -229,7 +229,7 @@ export const Partida: React.FC<{r: number; t: number}> = ({r, t}) => {
 			</div>
 			<Tablilla r={r} t={t} />
 			{/* ironia dramatica (9-dic, "mira la competencia"): un instante antes de cada poder, la maquina solo ve una pieza normal */}
-			{aviso && loQueVe(aviso) && <Losa t={t} at={aviso.t - 0.85} x={1357} y={aviso.a[1] > '5' ? 680 : 190} s={32} c="#cfd8e0">LA MÁQUINA VE {loQueVe(aviso)}</Losa>}
+			{aviso && loQueVe(aviso.suceso) && <Losa t={t} at={aviso.t - 0.85} x={1357} y={aviso.a[1] > '5' ? 680 : 190} s={30} c="#cfd8e0">{loQueVe(aviso.suceso)}</Losa>}
 			{grito && u && t >= gat && t < gat + 1.4 && !u.mate && <Losa t={t} at={gat - 0.1} x={1357} y={u.a[1] > '5' ? 780 : 90} s={grito[0].length > 10 ? 54 : 110} c={grito[1]}>{grito[0]}</Losa>}
 			{mat > 0.05 && mat < 2.6 && <>
 				<Rama x={924} y={380} w={866} h={300} st={{scale: `${pop(t, finp.t + finp.dur + 0.05)}`, rotate: '-3deg'}}>
