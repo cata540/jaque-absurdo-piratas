@@ -10,5 +10,14 @@ export const INFO: Record<number, Info> = {
 	6: {nombre: 'EL ASALTO FINAL', personajes: ['capitan', 'grumete', 'contramaestre', 'loro', 'cofre'], corto: '', marcador: [6, 0]},
 };
 export const NOMBRE: Record<string, string> = {capitan: 'CAPITAN ANCORA', grumete: 'GRUMETE POLVORA', contramaestre: 'CONTRAMAESTRE NUDOS', loro: 'LORO AUGUR', cofre: 'EL COFRE'};
+/** epitafio de una frase (usuario, 9-dic: "mira la competencia" -- Peon Enmascarado/Gambito Loco cierran
+ * cada ronda con una frase corta tipo "Jaula uno. Extinto." en vez de una pantalla de resultado aparte). */
+export const EPITAFIO: Record<number, string> = {
+	1: 'El ancla, echada. El capitán no vuelve a moverse jamás.',
+	2: 'La pólvora, gastada. El grumete, aturdido en su propio humo.',
+	3: 'El nudo, deshecho. Otro cabo al agua.',
+	4: 'El loro avisó una vez. No hubo una segunda.',
+	5: 'El cofre, cerrado otra vez. El tesoro, a salvo.',
+};
 export const etiqueta = (r: number) => (r <= 5 ? ['PRIMER', 'SEGUNDO', 'TERCER', 'CUARTO', 'QUINTO'][r - 1] + ' PIRATA' : 'EL ASALTO FINAL');
 export const previo = (r: number): [number, number] => { const i = ORDEN.indexOf(r); return i > 0 ? INFO[ORDEN[i - 1]].marcador : [0, 0]; };

@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, random} from 'remotion';
 import {Carambano, Casillas, Cielo, Rama, Esquirlas, Ficha as Chip, FRE, Escarcha, LIN, Linea, Losa, ORO, ORO2, PAR, Polvareda, Pz, ROJO, TINTA, Txt, HIELO, AURORA, BRONCE, CORTEZA, camara, densifica, Clave, dentro, fuera, pop, ramp, tiembla} from './Comun';
-import {INFO, NOMBRE, ORDEN, etiqueta, previo} from './datos';
+import {EPITAFIO, INFO, NOMBRE, ORDEN, etiqueta, previo} from './datos';
 import {Partida, maquina, dibujo, estado} from './Juego';
 
 const lineasDe = (r: number, esc: string) => LIN.filter((l) => l.ronda === r && l.escena === esc);
@@ -130,24 +130,18 @@ export const Fin: React.FC<{r: number; t: number; at: number; hasta: number}> = 
 	const I = INFO[r];
 	const gano = I.marcador[0] > previo(r)[0];
 	const sig = ORDEN[ORDEN.indexOf(r) + 1];
-	const corte = at + Math.max(2.2, (hasta - at) * 0.6);
-	const sello = at + 1.1;
-	const s = tiembla(t, sello, 22);
-	const col = gano ? '#8fe7b0' : '#ff8a90';
+	/** epitafio de una frase en vez de pantalla de resultado aparte (usuario, 9-dic: "mira la competencia" --
+	 * Peon Enmascarado/Gambito Loco cierran cada ronda con una frase corta sobre el propio tablero congelado,
+	 * no con una tarjeta nueva que gira). Mucho mas rapido que antes (2.2s+ -> 1.7s). */
+	const corte = at + 1.7;
+	const sello = at + 1.0;
 	if (t < at + 0.9) return <Partida r={r} t={at - 0.05 + (t - at) * 0.3} />;
 	if (t < corte) {
 		return (
-			<AbsoluteFill style={{translate: `${s.x}px ${s.y}px`}}>
-				<Cielo t={t} />
-				<div style={camara(t, densifica([[at + 0.9, 960, 560, 1.22], [at + 1.3, 960, 560, 1.08], [corte, 960, 560, 1.14]]))}>
-					<Rama x={300} y={90} w={1320} h={760} r={60} st={{translate: `0 ${ramp(t, at + 0.9, at + 1.15, -1000, 0, dentro)}px`}}>
-						<Txt x={660} y={60} s={38} c={ORO} centro>RESULTADO DE LA MANGA</Txt>
-						<Txt x={660} y={140} s={56} c="#fff" centro max={1000}>{I.nombre}</Txt>
-					</Rama>
-					<Pz k={I.personajes[0]} x={815} y={470} s={270} st={{filter: gano ? undefined : 'grayscale(.7)', rotate: `${gano ? Math.sin(t * 5) * 4 : ramp(t, sello, sello + 0.5, 0, -10)}deg`, translate: `0 ${t >= at + 1.15 ? 0 : -1000}px`}} />
-					{t >= sello && <div style={{position: 'absolute', left: 1180, top: 650, width: 640, textAlign: 'center', fontSize: 44, fontWeight: 900, color: '#fff', padding: '18px 10px', background: col, borderRadius: '50% / 18%', boxShadow: `0 0 0 6px ${CORTEZA}, 0 14px 30px rgba(0,0,0,.5)`, rotate: '-8deg', scale: `${ramp(t, sello, sello + 0.16, 2.6, 1, dentro)}`}}>{gano ? 'PODER BIEN PAGADO' : 'EL PRECIO FUE DEMASIADO'}</div>}
-					<Esquirlas t={t} at={sello + 0.15} x={960} y={840} r={580} col="#dff6ff" />
-				</div>
+			<AbsoluteFill>
+				<Partida r={r} t={at - 0.05} />
+				<AbsoluteFill style={{background: 'linear-gradient(rgba(10,20,32,0) 30%, rgba(10,20,32,.92) 72%)', opacity: ramp(t, at + 0.9, at + 1.15, 0, 1)}} />
+				<Losa t={t} at={sello} x={960} y={900} s={44} c={gano ? AURORA : '#ff8a90'}>{EPITAFIO[r] ?? I.nombre}</Losa>
 			</AbsoluteFill>
 		);
 	}
