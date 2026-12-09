@@ -148,16 +148,27 @@ export const Fin: React.FC<{r: number; t: number; at: number; hasta: number}> = 
 	const marc = I.marcador;
 	const ant = previo(r);
 	const sube = corte + 0.5;
+	/** marcador en una sola tablilla con "VS" al centro, en vez de dos bloques sueltos sobre el cielo desnudo
+	 * (usuario, 9-dic: "mira la competencia" -- variedad.py seguia marcando esta pantalla como calcada de
+	 * la de Mi suegra, mismo diseño de circulos en fila). */
 	return (
 		<AbsoluteFill>
 			<Cielo t={t} />
-			<div style={camara(t, densifica([[corte, 960, 540, 1.1], [corte + 0.4, 960, 540, 1], [hasta, 960, 560, 1.07]]))}>
-				{[0, 1].map((l) => <React.Fragment key={l}>
-					<Txt x={500 + l * 920} y={60} s={56} centro borde={11} c={l ? '#ff9aa6' : ORO}>{l ? 'MÁQUINA' : 'PIRATAS'}</Txt>
-					<Txt x={500 + l * 920} y={150} s={200} centro borde={26} st={{scale: `${marc[l] !== ant[l] && t >= sube ? 1 + Math.max(0, 0.5 - (t - sube)) : 1}`}}>{t >= sube ? marc[l] : ant[l]}</Txt>
-					{Array.from({length: 6}).map((_, i) => <Chip key={i} x={140 + l * 920 + i * 112} y={400} s={96} c={i < (t >= sube ? marc[l] : ant[l]) ? (l ? '#c23a4a' : ORO) : 'rgba(255,255,255,.25)'} />)}
-				</React.Fragment>)}
-				{sig !== undefined && <><Rama x={710} y={880} w={500} h={110} /><Txt x={960} y={908} s={40} c="#fff" centro>{etiqueta(sig)}</Txt></>}
+			<div style={camara(t, densifica([[corte, 960, 540, 1.08], [corte + 0.4, 960, 540, 1], [hasta, 960, 540, 1.05]]))}>
+				<Rama x={210} y={230} w={1500} h={640} r={50}>
+					{[0, 1].map((l) => <React.Fragment key={l}>
+						<Txt x={360 + l * 790} y={56} s={46} centro borde={10} c={l ? '#ff9aa6' : ORO}>{l ? 'MÁQUINA' : 'PIRATAS'}</Txt>
+						<Txt x={360 + l * 790} y={430} s={170} centro borde={24} st={{scale: `${marc[l] !== ant[l] && t >= sube ? 1 + Math.max(0, 0.5 - (t - sube)) : 1}`}}>{t >= sube ? marc[l] : ant[l]}</Txt>
+						<div style={{position: 'absolute', left: 90 + l * 790, top: 160, width: 540, display: 'flex', flexWrap: 'wrap', gap: 12}}>
+							{Array.from({length: 6}).map((_, i) => <svg key={i} viewBox="0 0 100 100" width={56} height={56} style={{opacity: i < (t >= sube ? marc[l] : ant[l]) ? 1 : 0.22}}>
+								{l ? <><circle cx={50} cy={50} r={44} fill="#5a6b78" stroke={TINTA} strokeWidth={6} /><circle cx={50} cy={50} r={14} fill={TINTA} /><rect x={44} y={2} width={12} height={22} fill="#5a6b78" stroke={TINTA} strokeWidth={5} /><rect x={44} y={76} width={12} height={22} fill="#5a6b78" stroke={TINTA} strokeWidth={5} /><rect x={2} y={44} width={22} height={12} fill="#5a6b78" stroke={TINTA} strokeWidth={5} /><rect x={76} y={44} width={22} height={12} fill="#5a6b78" stroke={TINTA} strokeWidth={5} /></> :
+									<><ellipse cx={50} cy={46} rx={30} ry={34} fill="#f3e8d6" stroke={TINTA} strokeWidth={6} /><circle cx={38} cy={42} r={7} fill={TINTA} /><circle cx={62} cy={42} r={7} fill={TINTA} /><path d="M32 60 Q50 76 68 60" stroke={TINTA} strokeWidth={6} fill="none" /><path d="M30 82 L40 96 L50 82 L60 96 L70 82" stroke={TINTA} strokeWidth={7} fill="none" /></>}
+							</svg>)}
+						</div>
+					</React.Fragment>)}
+					<div style={{position: 'absolute', left: 700, top: 250, width: 100, height: 100, borderRadius: '50%', background: CORTEZA, border: `6px solid ${BRONCE}`}}><Txt x={50} y={30} s={40} c="#fff" centro>VS</Txt></div>
+				</Rama>
+				{sig !== undefined && <Txt x={960} y={940} s={40} c="#fff" centro borde={9}>{etiqueta(sig)}</Txt>}
 			</div>
 		</AbsoluteFill>
 	);
